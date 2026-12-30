@@ -103,6 +103,18 @@
     },
   ];
 
+  // Stupefy and the freezing spells knock the target down instead of leaving
+  // it standing in a hit animation.  The visual spell style remains unchanged.
+  for (var characterIndex = 0; characterIndex < CHARACTERS.length; characterIndex++) {
+    var characterSpells = CHARACTERS[characterIndex].spells;
+    for (var spellIndex = 0; spellIndex < characterSpells.length; spellIndex++) {
+      var spell = characterSpells[spellIndex];
+      if (spell.type === 'freeze' || spell.id === 'stupefy' || spell.id === 'stupefy_max') {
+        spell.stun = true;
+      }
+    }
+  }
+
   // Четыре разные нормальные атаки на четырёх кнопках.
   var NORMALS = {
     jab:   { dmg: 4, dur: 15, active: [5, 9],  reach: 58, frame: 'punch',  knockback: 2.4, hitstun: 14 },
@@ -113,12 +125,12 @@
 
   var PLAYER_CONTROLS = [
     {
-      left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS',
+      left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS', block: 'ShiftLeft',
       buttons: ['KeyJ', 'KeyK', 'KeyL', 'KeyI'],
       labels: { L: 'A', R: 'D', D: 'S', U: 'W', '1': 'J', '2': 'K', '3': 'L', '4': 'I' },
     },
     {
-      left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown',
+      left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', block: 'ShiftRight',
       buttons: ['KeyN', 'KeyB', 'KeyV', 'KeyC'],
       labels: { L: '←', R: '→', D: '↓', U: '↑', '1': 'N', '2': 'B', '3': 'V', '4': 'C' },
     },

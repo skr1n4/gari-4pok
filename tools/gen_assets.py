@@ -103,7 +103,10 @@ for ch in CHARACTERS:
     if ch["id"] == "mcgonagall":
         ch["title"] = "ГЛАВА ГРИФФОРА"
 
-FRAMES = ["idle_a", "idle_b", "walk_a", "walk_b", "walk_c", "walk_d", "jump",
+FRAMES = ["idle_a", "idle_b", "crouch_a", "crouch_b",
+          "walk_a", "walk_b", "walk_c", "walk_d", "jump",
+          "roll_a", "roll_b", "roll_c", "roll_d",
+          "airRoll_a", "airRoll_b", "airRoll_c", "airRoll_d",
           "punch", "kick", "cast", "hit", "block", "down", "win", "special"]
 
 
@@ -566,6 +569,8 @@ def draw_lying(d, p, cfg):
 POSES = {
     "idle_a":  dict(bob=0, arm="down", wand="down", hx=28, hy=12, lean=0, skirt=50, arm_b="down"),
     "idle_b":  dict(bob=1, arm="down", wand="down", hx=28, hy=13, lean=0, skirt=50, arm_b="down"),
+    "crouch_a": dict(bob=0, arm="down", wand="down", hx=28, hy=12, lean=0, skirt=50, arm_b="down", crouch=True),
+    "crouch_b": dict(bob=1, arm="down", wand="down", hx=28, hy=13, lean=0, skirt=50, arm_b="down", crouch=True),
     "walk_a":  dict(bob=0, arm="down", wand="down", hx=29, hy=12, lean=1, skirt=50, arm_b="down", step=1),
     "walk_b":  dict(bob=1, arm="down", wand="down", hx=27, hy=13, lean=-1, skirt=50, arm_b="down", shoe_up=True, step=0),
     "walk_c":  dict(bob=0, arm="down", wand="down", hx=27, hy=12, lean=-1, skirt=50, arm_b="down", step=-1),
@@ -580,6 +585,13 @@ POSES = {
     "win":     dict(bob=0, arm="up", wand="up", hx=28, hy=10, lean=0, skirt=50, arm_b="down"),
     "special": dict(bob=1, arm="fwd", wand="diag", hx=29, hy=13, lean=3, skirt=50, arm_b="fwd"),
 }
+
+# The high-density renderer turns these poses into tumbling frames.  Aliases
+# also keep the legacy generator usable when it is called directly.
+for _roll_name in ("roll_a", "roll_b", "roll_c", "roll_d"):
+    POSES[_roll_name] = POSES["crouch_a"]
+for _air_roll_name in ("airRoll_a", "airRoll_b", "airRoll_c", "airRoll_d"):
+    POSES[_air_roll_name] = POSES["jump"]
 
 
 def draw_frame(cfg, pose_name):

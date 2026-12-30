@@ -348,6 +348,7 @@
           color: p.color,
           blocked: target.blocking && target.y === 0,
           freeze: p.spell.type === 'freeze',
+          stun: p.spell.stun,
           super: p.spell.type === 'super',
           knockback: p.spell.type === 'super' ? 4.5 : 3.2,
           hitstun: p.spell.type === 'super' ? 26 : 18,
@@ -381,6 +382,7 @@
     this.applyHit(attacker, defender, spell.dmg, attacker.facing, {
       color: spell.color,
       blocked: defender.blocking && defender.y === 0,
+      stun: spell.stun,
       knockback: 4.2,
       hitstun: 22,
     });
@@ -406,7 +408,9 @@
     var actual = blocked ? Math.max(1, Math.round(damage * 0.2)) : damage;
     defender.takeHit(actual, dir, {
       blocked: blocked,
+      color: opts.color,
       freeze: opts.freeze && !blocked,
+      stun: opts.stun && !blocked,
       hitstun: opts.hitstun,
       knockback: opts.knockback,
     });
@@ -449,6 +453,7 @@
       winner.roundWins++;
       winner.state = 'win';
       winner.hitstun = 0;
+      winner.stunTimer = 0;
       winner.freezeTimer = 0;
       winner.attack = null;
       winner.spell = null;
@@ -468,6 +473,7 @@
       }
       fighter.attack = null;
       fighter.spell = null;
+      fighter.stunTimer = 0;
     }
     Sound.sfx('ko');
     Effects.screenFlash(winner ? '#ffd24a' : '#a0a0c0', 0.35);
@@ -656,7 +662,7 @@
       txt(ctx, this.comboLabel(this.lastSpell, this.lastSpellPlayer) + '  ' + this.lastSpell.name,
         6, 255, 1, this.lastSpell.color);
     } else {
-      txt(ctx, 'J K L I / N B V C — АТАКИ   S/↓ — БЛОК', 6, 255, 1, '#8f84aa');
+      txt(ctx, 'J K L I / N B V C — АТАКИ   S/↓ — ПРИСЕД   SHIFT — БЛОК', 6, 255, 1, '#8f84aa');
     }
     txt(ctx, 'P — ПАУЗА', 474, 255, 1, '#8f84aa', 'right');
   };
@@ -699,17 +705,18 @@
   Game.prototype.drawPause = function (ctx) {
     ctx.fillStyle = 'rgba(0,0,0,0.72)';
     ctx.fillRect(0, 0, W, H);
-    panel(ctx, 60, 42, 360, 188, 'rgba(8,6,18,0.96)', '#8a70ff');
+    panel(ctx, 60, 42, 360, 196, 'rgba(8,6,18,0.96)', '#8a70ff');
     txt(ctx, 'ПАУЗА', W / 2, 54, 3, '#ffd24a', 'center');
     txt(ctx, 'P / ENTER — ПРОДОЛЖИТЬ', W / 2, 82, 1, '#ffffff', 'center');
-    txt(ctx, 'П1: A/D/W/S — ДВИЖЕНИЕ И БЛОК', W / 2, 104, 1, '#b9a8e0', 'center');
+    txt(ctx, 'П1: A/D/W/S — ПРИСЕД, SHIFT — БЛОК', W / 2, 104, 1, '#b9a8e0', 'center');
     txt(ctx, 'J K L I — ЧЕТЫРЕ РАЗНЫЕ АТАКИ', W / 2, 118, 1, '#ffd24a', 'center');
-    txt(ctx, 'П2: СТРЕЛКИ — ДВИЖЕНИЕ И БЛОК', W / 2, 138, 1, '#b9a8e0', 'center');
+    txt(ctx, 'П2: СТРЕЛКИ — ПРИСЕД, ПРАВЫЙ SHIFT — БЛОК', W / 2, 138, 1, '#b9a8e0', 'center');
     txt(ctx, 'N B V C — ЧЕТЫРЕ РАЗНЫЕ АТАКИ', W / 2, 152, 1, '#ffd24a', 'center');
     txt(ctx, 'КОМБО МОЖЕТ СОСТОЯТЬ ИЗ 4 НАЖАТИЙ', W / 2, 174, 1, '#ffd24a', 'center');
-    txt(ctx, 'ПОСМОТРИ СПИСОК ПРИ ВЫБОРЕ ПЕРСОНАЖА', W / 2, 188, 1, '#8f84aa', 'center');
-    txt(ctx, 'M — МУЗЫКА', W / 2, 208, 1, '#8f84aa', 'center');
-    txt(ctx, 'ГЕЙМПАД: A/B/X/Y — АТАКИ, START — ПАУЗА', W / 2, 220, 1, '#8f84aa', 'center');
+    txt(ctx, 'ПРИСЕД+НАПРАВЛЕНИЕ — КУВЫРОК НА ЗЕМЛЕ', W / 2, 188, 1, '#8f84aa', 'center');
+    txt(ctx, 'ПРЫЖОК+НАПРАВЛЕНИЕ — КУВЫРОК В ВОЗДУХЕ', W / 2, 200, 1, '#8f84aa', 'center');
+    txt(ctx, 'M — МУЗЫКА', W / 2, 214, 1, '#8f84aa', 'center');
+    txt(ctx, 'ГЕЙМПАД: A/B/X/Y — АТАКИ, LB/LT — БЛОК', W / 2, 225, 1, '#8f84aa', 'center');
   };
 
   window.Game = Game;

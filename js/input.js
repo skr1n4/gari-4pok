@@ -16,6 +16,7 @@
     'KeyN', 'KeyB', 'KeyV', 'KeyC',
     'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
     'Comma', 'Period', 'Enter', 'Escape', 'KeyM', 'KeyP', 'Space',
+    'ShiftLeft', 'ShiftRight',
   ];
 
   window.addEventListener('keydown', function (e) {
@@ -52,6 +53,7 @@
   function blankIntent() {
     return {
       left: false, right: false, jump: false, block: false,
+      crouch: false, roll: false, airRoll: false,
       normals: [], spells: [],
       attack: false, magic: false,
     };
@@ -82,7 +84,7 @@
     return pad.axes && typeof pad.axes[index] === 'number' ? pad.axes[index] : 0;
   }
 
-  // Гистерезис не даёт стику дёргать прыжок/блок при дрожании осей.
+  // Гистерезис не даёт стику дёргать прыжок/присед при дрожании осей.
   function axisDirection(value, previous) {
     var deadzone = 0.45;
     var release = 0.20;
@@ -101,10 +103,10 @@
       return GameData.playerControls[slot];
     }
     return slot === 0 ? {
-      left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS',
+      left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS', block: 'ShiftLeft',
       buttons: ['KeyJ', 'KeyK', 'KeyL', 'KeyI'],
     } : {
-      left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown',
+      left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', block: 'ShiftRight',
       buttons: ['KeyN', 'KeyB', 'KeyV', 'KeyC'],
     };
   }
@@ -127,7 +129,8 @@
         setKey(desired, map.left, left);
         setKey(desired, map.right, right);
         setKey(desired, map.up, up);
-        setKey(desired, map.down, downButton || padButton(pad, 4) || padButton(pad, 6));
+        setKey(desired, map.down, downButton);
+        if (map.block) setKey(desired, map.block, padButton(pad, 4) || padButton(pad, 6));
 
         // Standard mapping: A/B/X/Y — четыре атаки.
         for (var i = 0; i < 4; i++) {
@@ -210,8 +213,18 @@
 
     intent.left = isDown(m.left);
     intent.right = isDown(m.right);
-    intent.block = isDown(m.down);
+    intent.crouch = isDown(m.down);
+    intent.block = m.block ? isDown(m.block) : false;
     intent.jump = edge(m.up);
+    var jumpHeld = isDown(m.up);
+    var directionHeld = intent.left || intent.right;
+    var directionPressed = edge(m.left) || edge(m.right);
+    var crouchPressed = edge(m.down);
+    // A fresh direction press while crouching starts a ground roll.  Jump plus
+    // a held walking direction starts an aerial roll (or jump into one), in
+    // either input order.
+    intent.roll = intent.crouch && directionHeld && (crouchPressed || directionPressed);
+    intent.airRoll = directionHeld && (intent.jump || (jumpHeld && directionPressed));
 
     if (m.buttons) {
       intent.attack = edge(m.buttons[0]);

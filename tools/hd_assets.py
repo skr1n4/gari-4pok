@@ -372,6 +372,19 @@ def draw_leg(c, cfg, hip_x, hip_y, foot_x, foot_y, front=False):
 def draw_legs(c, cfg, cx, hip_y, foot_y, pose):
     # Four poses give a readable walk cycle; the feet lift alternately.
     step = pose.get('step', 0)
+    if pose.get('crouch'):
+        pants = shade(C(cfg['robe_d']), -0.05)
+        dark = C('#0d0a0c')
+        for side in (-1, 1):
+            hip_x = cx + side * 9
+            knee_x = cx + side * 25
+            foot_x = cx + side * 20
+            limb(c, [(hip_x, hip_y + 2), (knee_x, hip_y + 18),
+                     (foot_x, foot_y - 6)], pants, dark, 7)
+            c.line([(knee_x, hip_y + 17), (foot_x, foot_y - 9)],
+                   shade(pants, 0.20), 0.8)
+            draw_boot(c, foot_x, foot_y, side > 0)
+        return
     if pose.get('jump'):
         draw_leg(c, cfg, cx - 9, hip_y + 3, cx - 19, foot_y - 9, False)
         draw_leg(c, cfg, cx + 9, hip_y + 3, cx + 20, foot_y - 23, True)
@@ -432,12 +445,16 @@ def render_character(cfg, pose_name, poses):
     bob = pose.get('bob', 0)
     lean = pose.get('lean', 0)
     cx = 64 + lean * 1.5 + (pose.get('hx', 28) - 28) * 0.35
-    cy = 33 + bob + height
-    shoulder_y = 62 + bob + height
-    hip_y = 108 + bob
+    crouching = pose.get('crouch', False)
+    cy = (52 if crouching else 33) + bob + height
+    shoulder_y = (80 if crouching else 62) + bob + height
+    hip_y = (116 if crouching else 108) + bob
     # A shorter hem exposes the animated legs; feet remain on the floor.
-    # Kick and jump lift the cloth so the lower body stays readable.
-    hem_y = (118 if pose.get('kick') or pose.get('jump') else 128) + bob
+    # Kick, jump and crouch lift or gather the cloth to show the pose.
+    if crouching:
+        hem_y = 132 + bob
+    else:
+        hem_y = (118 if pose.get('kick') or pose.get('jump') else 128) + bob
     foot_y = 150
     robe = C(cfg['robe'])
     robe_d = C(cfg['robe_d'])
@@ -540,6 +557,28 @@ def render_character(cfg, pose_name, poses):
         # The raised boot is already drawn; add a small sole highlight.
         c.line([(cx + 44, hip_y + 22), (cx + 54, hip_y + 22)], C('#4a3528'), 0.8)
     return c.finish((SPRITE_W, SPRITE_H))
+
+
+def rotate_sprite(image, angle):
+    """Rotate in place so tumbling keeps the character's readable size."""
+    # Expanding the canvas would shrink diagonal/90-degree poses dramatically
+    # when they are fitted back into the sprite cell.  The character occupies
+    # only the central part of the cell, so an in-place rotation crops very
+    # little and preserves the pixel-art scale.
+    return image.rotate(angle, resample=Image.Resampling.BICUBIC, expand=False)
+
+
+def render_frame(cfg, frame_name, poses):
+    """Render ordinary poses and the generated ground/air roll sequences."""
+    if frame_name.startswith('roll_'):
+        index = ord(frame_name[-1]) - ord('a')
+        base = render_character(cfg, 'crouch_a', poses)
+        return rotate_sprite(base, index * 90)
+    if frame_name.startswith('airRoll_'):
+        index = ord(frame_name[-1]) - ord('a')
+        base = render_character(cfg, 'jump', poses)
+        return rotate_sprite(base, index * 90)
+    return render_character(cfg, frame_name, poses)
 
 
 def gradient(c, top, bottom, y0=0, y1=None):
@@ -718,7 +757,7 @@ def generate_hd(characters, frames, poses, assets_dir, root):
 
     for ci, cfg in enumerate(characters):
         for fi, frame_name in enumerate(frames):
-            sprite = render_character(cfg, frame_name, poses)
+            sprite = render_frame(cfg, frame_name, poses)
             sheet.paste(sprite, (fi * SPRITE_W, ci * SPRITE_H))
         idle = render_character(cfg, 'idle_a', poses)
         # A square head-and-shoulders crop works for hats as well as bare heads.
@@ -751,7 +790,7 @@ def generate_hd(characters, frames, poses, assets_dir, root):
                         (35, 28, 43, 255))
     for ci, cfg in enumerate(characters):
         for fi, frame_name in enumerate(frames):
-            sprite = render_character(cfg, frame_name, poses).resize((128, 160), Image.Resampling.LANCZOS)
+            sprite = render_frame(cfg, frame_name, poses).resize((128, 160), Image.Resampling.LANCZOS)
             contact.paste(sprite, (4 + fi * 128, 4 + ci * 160), sprite)
     contact.save(os.path.join(root, 'tools', 'contact_sheet.png'))
     print('OK: detailed sprites', sheet.size, '| portraits', portraits.size,

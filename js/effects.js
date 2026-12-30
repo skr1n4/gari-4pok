@@ -568,6 +568,40 @@
     if (spell && spell.type === 'super') screenFlash(color, 0.25);
   }
 
+  function spawnStun(x, y, color) {
+    color = color || '#fff0a0';
+    rings.push({ x: x, y: y, radius: 10, life: 32, maxLife: 32,
+      color: '#fff0a0', kind: 'impact', style: 'stun', age: 0 });
+    for (var i = 0; i < 9; i++) {
+      var a = i * TAU / 9;
+      particles.push({ x: x + Math.cos(a) * 15, y: y - 35 + Math.sin(a) * 8,
+        vx: Math.cos(a) * 0.7, vy: -0.5 + Math.sin(a) * 0.4,
+        life: 34, maxLife: 34, size: 2, color: color, gravity: 0.02, kind: 'rune' });
+    }
+  }
+
+  function spawnRollTrail(owner, airborne) {
+    if (!owner) return;
+    var dir = owner.rollDir || owner.facing || 1;
+    var x = owner.x - dir * 18;
+    var y = airborne ? owner.getCenterY() : 238 - owner.y - 7;
+    var color = airborne ? ((owner.character && owner.character.accent) || '#d4a017') : '#b8a58a';
+    for (var i = 0; i < (airborne ? 3 : 4); i++) {
+      particles.push({
+        x: x + random(-7, 7),
+        y: y + (airborne ? random(-18, 18) : random(-3, 2)),
+        vx: -dir * random(0.5, 1.8),
+        vy: airborne ? random(-0.5, 0.5) : random(-1.3, -0.35),
+        life: airborne ? 15 : 20,
+        maxLife: airborne ? 15 : 20,
+        size: airborne ? 2 : random(1.5, 3),
+        color: color,
+        gravity: airborne ? 0 : 0.08,
+        kind: 'spark',
+      });
+    }
+  }
+
   function spawnDashTrail(owner, spell) {
     if (!owner || !spell) return;
     var x = owner.x - owner.facing * 24;
@@ -840,6 +874,8 @@
     spawnCast: spawnCast,
     spawnShield: spawnShield,
     spawnSpellImpact: spawnSpellImpact,
+    spawnStun: spawnStun,
+    spawnRollTrail: spawnRollTrail,
     spawnDashTrail: spawnDashTrail,
     addProjectile: addProjectile,
     removeProjectile: removeProjectile,

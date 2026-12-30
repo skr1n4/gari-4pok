@@ -28,6 +28,8 @@
     this.mana = 40;
     this.state = 'idle';
     this.stateTimer = 0;
+    this.stunTimer = 0;
+    this.rollDir = 1;
     this.idleTimer = 0;
     this.walkTimer = 0;
     this.attack = null;
@@ -50,7 +52,7 @@
 
   Fighter.prototype.canAct = function () {
     return this.hitstun <= 0 && this.freezeTimer <= 0 &&
-      (this.state === 'idle' || this.state === 'walk' || this.state === 'block');
+      (this.state === 'idle' || this.state === 'walk' || this.state === 'block' || this.state === 'crouch');
   };
 
   Fighter.prototype.startNormal = function (kind) {
@@ -111,6 +113,39 @@
     return true;
   };
 
+  Fighter.prototype.startRoll = function (dir) {
+    if (this.y !== 0 || this.hitstun > 0 || this.freezeTimer > 0) return false;
+    this.state = 'roll';
+    this.stateTimer = 0;
+    this.rollDir = dir || this.facing;
+    this.vx = this.rollDir * 5.2;
+    this.vy = 0;
+    this.blocking = false;
+    this.attack = null;
+    this.spell = null;
+    this.attackHit = false;
+    return true;
+  };
+
+  Fighter.prototype.startAirRoll = function (dir, fromGround) {
+    if (this.hitstun > 0 || this.freezeTimer > 0 || this.state === 'roll' || this.state === 'airRoll') return false;
+    this.state = 'airRoll';
+    this.stateTimer = 0;
+    this.rollDir = dir || this.facing;
+    if (fromGround || this.y <= 0) {
+      this.y = 1;
+      this.vy = 6.2;
+    } else {
+      this.vy = Math.max(this.vy, 4.8);
+    }
+    this.vx = this.rollDir * 4.2;
+    this.blocking = false;
+    this.attack = null;
+    this.spell = null;
+    this.attackHit = false;
+    return true;
+  };
+
   Fighter.prototype.fireSpell = function () {
     if (!this.spell || this.spellFired) return;
     this.spellFired = true;
@@ -135,7 +170,9 @@
       }
     }
     this.x += this.vx;
-    if (this.state === 'dash') this.vx *= 0.985;
+    if (this.state === 'roll') this.vx *= 0.94;
+    else if (this.state === 'airRoll') this.vx *= 0.99;
+    else if (this.state === 'dash') this.vx *= 0.985;
     else this.vx *= 0.78;
     this.x = clamp(this.x, MIN_X, MAX_X);
   };
@@ -173,6 +210,46 @@
       this.state = 'hit';
       this.applyPhysics();
       if (this.hitstun === 0 && this.hp > 0) this.state = 'idle';
+      return;
+    }
+
+    if (this.state === 'stunned') {
+      this.stateTimer++;
+      this.stunTimer--;
+      this.applyPhysics();
+      if (this.stunTimer <= 0 && this.y <= 0 && this.hp > 0) {
+        this.state = 'idle';
+        this.vx = 0;
+      }
+      return;
+    }
+
+    if (this.state === 'roll') {
+      this.stateTimer++;
+      if (window.Effects && Effects.spawnRollTrail && this.stateTimer % 3 === 0) {
+        Effects.spawnRollTrail(this, false);
+      }
+      this.applyPhysics();
+      if (this.stateTimer >= 24) {
+        this.state = 'idle';
+        this.vx = 0;
+      }
+      return;
+    }
+
+    if (this.state === 'airRoll') {
+      this.stateTimer++;
+      if (window.Effects && Effects.spawnRollTrail && this.stateTimer % 3 === 0) {
+        Effects.spawnRollTrail(this, true);
+      }
+      if (this.y <= 0 && this.stateTimer > 8) {
+        this.state = 'idle';
+        this.vx = this.rollDir * 2.0;
+      } else if (this.stateTimer >= 48) {
+        this.state = 'idle';
+        this.vx = 0;
+      }
+      this.applyPhysics();
       return;
     }
 
@@ -234,8 +311,28 @@
       return;
     }
 
-    // В нейтральном состоянии можно начинать комбо, прыжок или обычный удар.
+    // В нейтральном состоянии можно начинать комбо, кувырок, прыжок или удар.
     if (opp && Math.abs(opp.x - this.x) > 3) this.facing = opp.x > this.x ? 1 : -1;
+    var dir = 0;
+    if (intent.left && !intent.right) dir = -1;
+    else if (intent.right && !intent.left) dir = 1;
+
+    // Roll inputs are edge-triggered by Input, so holding a direction does not
+    // continuously restart the animation.  Ground and air rolls are separate.
+    if (intent.roll && this.y === 0 && dir && !intent.airRoll) {
+      if (this.startRoll(dir)) {
+        if (window.Sound) Sound.sfx('select');
+        this.applyPhysics();
+        return;
+      }
+    }
+    if (intent.airRoll && dir) {
+      if (this.startAirRoll(dir, this.y === 0)) {
+        if (window.Sound) Sound.sfx('jump');
+        this.applyPhysics();
+        return;
+      }
+    }
 
     if (intent.spells && intent.spells.length) {
       for (var s = 0; s < intent.spells.length; s++) {
@@ -247,6 +344,7 @@
     }
 
     if (intent.jump && this.y === 0) {
+      this.state = 'idle';
       this.vy = 6.2;
       if (window.Sound) Sound.sfx('jump');
     }
@@ -269,7 +367,7 @@
       return;
     }
 
-    if (intent.block && this.y === 0) {
+    if (intent.block && this.y === 0 && !intent.jump) {
       this.state = 'block';
       this.blocking = true;
       this.vx = 0;
@@ -277,9 +375,15 @@
       return;
     }
 
-    var dir = 0;
-    if (intent.left && !intent.right) dir = -1;
-    else if (intent.right && !intent.left) dir = 1;
+    if (intent.crouch && this.y === 0 && !intent.jump) {
+      this.state = 'crouch';
+      this.blocking = false;
+      this.vx = 0;
+      this.idleTimer++;
+      this.applyPhysics();
+      return;
+    }
+
     if (dir) {
       this.state = 'walk';
       this.vx = dir * 1.65;
@@ -297,7 +401,25 @@
     if (this.state === 'down') return false;
     this.hp = Math.max(0, this.hp - damage);
     this.flash = 6;
-    if (opts.freeze && this.hp > 0) this.freezeTimer = Math.max(this.freezeTimer, 70);
+    if (opts.stun && !opts.blocked && this.hp > 0) {
+      this.state = 'stunned';
+      this.stateTimer = 0;
+      this.stunTimer = opts.stunDuration || 90;
+      this.hitstun = 0;
+      this.freezeTimer = 0;
+      this.blocking = false;
+      this.attack = null;
+      this.spell = null;
+      this.attackHit = false;
+      this.vx = dir * 3.2;
+      this.vy = 4.8;
+      this.y = Math.max(this.y, 1);
+      if (window.Effects && Effects.spawnStun) {
+        Effects.spawnStun(this.x, this.getCenterY(), opts.color || '#fff0a0');
+      }
+      return true;
+    }
+    if (opts.freeze && !opts.stun && this.hp > 0) this.freezeTimer = Math.max(this.freezeTimer, 70);
     if (this.hp <= 0) {
       this.state = 'down';
       this.hitstun = 0;
@@ -318,6 +440,18 @@
   Fighter.prototype.getFrame = function () {
     if (this.state === 'down') return 'down';
     if (this.state === 'win') return 'win';
+    if (this.state === 'stunned') {
+      if (this.y > 0 || this.stateTimer < 10) return 'hit';
+      if (this.stunTimer > 25) return 'down';
+      return 'crouch_a';
+    }
+    if (this.state === 'roll') {
+      return ['roll_a', 'roll_b', 'roll_c', 'roll_d'][Math.floor(this.stateTimer / 6) % 4];
+    }
+    if (this.state === 'airRoll') {
+      return ['airRoll_a', 'airRoll_b', 'airRoll_c', 'airRoll_d'][Math.floor(this.stateTimer / 7) % 4];
+    }
+    if (this.state === 'crouch' && this.y === 0) return this.idleTimer % 36 < 18 ? 'crouch_a' : 'crouch_b';
     if (this.freezeTimer > 0 || this.state === 'hit' || this.hitstun > 0) return 'hit';
     if (this.state === 'attack') {
       return this.attack && this.attack.frame ? this.attack.frame : 'punch';

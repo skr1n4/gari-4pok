@@ -2,9 +2,12 @@
 (function () {
   'use strict';
 
-  var FRAMES = ['idle_a', 'idle_b', 'walk_a', 'walk_b', 'walk_c', 'walk_d', 'jump',
+  var FRAMES = ['idle_a', 'idle_b', 'crouch_a', 'crouch_b',
+    'walk_a', 'walk_b', 'walk_c', 'walk_d', 'jump',
+    'roll_a', 'roll_b', 'roll_c', 'roll_d',
+    'airRoll_a', 'airRoll_b', 'airRoll_c', 'airRoll_d',
     'punch', 'kick', 'cast', 'hit', 'block', 'down', 'win', 'special'];
-  var ASSET_VERSION = '?v=20261230-4';
+  var ASSET_VERSION = '?v=20261230-6';
 
   var A = {
     ready: false,
