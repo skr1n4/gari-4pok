@@ -220,11 +220,16 @@
     var directionHeld = intent.left || intent.right;
     var directionPressed = edge(m.left) || edge(m.right);
     var crouchPressed = edge(m.down);
-    // A fresh direction press while crouching starts a ground roll.  Jump plus
-    // a held walking direction starts an aerial roll (or jump into one), in
-    // either input order.
+    // A fresh direction press while crouching starts a ground roll.  On the
+    // ground, simultaneous jump+direction starts an air roll; if the direction
+    // was already held, W remains a normal jump.  Once airborne, either input
+    // order can start the aerial roll.
+    var airborne = f ? f.y > 0 : true;
     intent.roll = intent.crouch && directionHeld && (crouchPressed || directionPressed);
-    intent.airRoll = directionHeld && (intent.jump || (jumpHeld && directionPressed));
+    intent.airRoll = directionHeld && (
+      (intent.jump && (airborne || directionPressed)) ||
+      (jumpHeld && directionPressed && airborne)
+    );
 
     if (m.buttons) {
       intent.attack = edge(m.buttons[0]);
