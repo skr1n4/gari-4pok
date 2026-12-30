@@ -2,9 +2,9 @@
 (function () {
   'use strict';
 
-  var FRAMES = ['idle_a', 'idle_b', 'walk_a', 'walk_b', 'punch', 'kick',
-    'cast', 'hit', 'block', 'down', 'win', 'special'];
-  var ASSET_VERSION = '?v=20261230-3';
+  var FRAMES = ['idle_a', 'idle_b', 'walk_a', 'walk_b', 'walk_c', 'walk_d', 'jump',
+    'punch', 'kick', 'cast', 'hit', 'block', 'down', 'win', 'special'];
+  var ASSET_VERSION = '?v=20261230-4';
 
   var A = {
     ready: false,

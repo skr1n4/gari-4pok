@@ -342,14 +342,58 @@ def draw_accessory(c, cfg, cx, shoulder_y, hip_y):
         c.line([(x + 12, y + 7), (x + 19, y + 2), (x + 17, y - 3)], C('#30243a'), 2)
 
 
-def draw_shoes(c, cfg, cx, hem_y, pose):
+def draw_boot(c, x, y, facing_right=True):
+    """A separate boot makes the lower body readable below the robe."""
     shoe = C('#211713')
     dark = C('#0d0a0c')
-    lift = 2 if pose.get('shoe_up') else 0
-    c.ellipse((cx - 22, hem_y - 2 + lift, cx - 5, hem_y + 7 + lift), shoe, dark, 0.8)
-    c.ellipse((cx + 5, hem_y - 2 - lift, cx + 23, hem_y + 7 - lift), shoe, dark, 0.8)
-    c.line([(cx - 18, hem_y + 4 + lift), (cx - 7, hem_y + 4 + lift)], shade(shoe, 0.25), 0.8)
-    c.line([(cx + 9, hem_y + 4 - lift), (cx + 18, hem_y + 4 - lift)], shade(shoe, 0.25), 0.8)
+    direction = 1 if facing_right else -1
+    c.polygon([(x - 5, y - 8), (x + 4, y - 8), (x + 5, y + 1),
+               (x + 10 * direction, y + 4), (x + 9 * direction, y + 7),
+               (x - 6, y + 7), (x - 7, y + 2)], shoe, dark, 0.8)
+    c.line([(x - 4, y - 5), (x + 3, y - 5)], shade(shoe, 0.28), 0.8)
+    c.line([(x - 5, y + 6), (x + 8 * direction, y + 6)], C('#4a3528'), 0.8)
+
+
+def draw_leg(c, cfg, hip_x, hip_y, foot_x, foot_y, front=False):
+    """Draw a knee and shin separately instead of hiding legs under a robe."""
+    pants = shade(C(cfg['robe_d']), -0.05)
+    dark = C('#0d0a0c')
+    knee_x = (hip_x + foot_x) * 0.5 + (2 if front else -2)
+    knee_y = (hip_y + foot_y) * 0.5
+    limb(c, [(hip_x, hip_y), (knee_x, knee_y), (foot_x, foot_y - 6)],
+         pants, dark, 7)
+    c.line([(knee_x - 1, knee_y - 2), (foot_x - 1, foot_y - 9)],
+           shade(pants, 0.20), 0.8)
+    c.ellipse((knee_x - 3, knee_y - 3, knee_x + 3, knee_y + 3),
+              shade(pants, 0.10), dark, 0.45)
+    draw_boot(c, foot_x, foot_y, front)
+
+
+def draw_legs(c, cfg, cx, hip_y, foot_y, pose):
+    # Four poses give a readable walk cycle; the feet lift alternately.
+    step = pose.get('step', 0)
+    if pose.get('jump'):
+        draw_leg(c, cfg, cx - 9, hip_y + 3, cx - 19, foot_y - 9, False)
+        draw_leg(c, cfg, cx + 9, hip_y + 3, cx + 20, foot_y - 23, True)
+        return
+    back_x = cx - 10 - step * 9
+    front_x = cx + 10 + step * 9
+    back_y = foot_y - (5 if step < 0 else 0)
+    front_y = foot_y - (5 if step > 0 else 0)
+    draw_leg(c, cfg, cx - 9, hip_y + 2, back_x, back_y, False)
+    draw_leg(c, cfg, cx + 9, hip_y + 2, front_x, front_y, True)
+
+
+def draw_kick_legs(c, cfg, cx, hip_y, foot_y):
+    # The support leg stays planted while the other leg delivers the kick.
+    draw_leg(c, cfg, cx - 9, hip_y + 2, cx - 13, foot_y, False)
+    pants = shade(C(cfg['robe_d']), -0.18)
+    dark = C('#0d0a0c')
+    limb(c, [(cx + 8, hip_y + 3), (cx + 29, hip_y + 13),
+             (cx + 47, hip_y + 17)], pants, dark, 8)
+    c.line([(cx + 18, hip_y + 10), (cx + 40, hip_y + 16)],
+           shade(pants, 0.22), 0.8)
+    draw_boot(c, cx + 49, hip_y + 17, True)
 
 
 def draw_lying(c, cfg):
@@ -391,13 +435,17 @@ def render_character(cfg, pose_name, poses):
     cy = 33 + bob + height
     shoulder_y = 62 + bob + height
     hip_y = 108 + bob
-    hem_y = 143 + bob
+    # A shorter hem exposes the animated legs; feet remain on the floor.
+    # Kick and jump lift the cloth so the lower body stays readable.
+    hem_y = (118 if pose.get('kick') or pose.get('jump') else 128) + bob
+    foot_y = 150
     robe = C(cfg['robe'])
     robe_d = C(cfg['robe_d'])
     trim = C(cfg['trim'])
     accent = C(cfg['accent'])
     skin = C(cfg['skin'])
     dark = C('#171018')
+    swing = pose.get('step', 0) * 4
 
     # Rear arm and legs sit behind the robe.
     arm_b = pose.get('arm_b', 'down')
@@ -410,18 +458,14 @@ def render_character(cfg, pose_name, poses):
                  (cx - 34, hip_y + 5)], robe_d, dark, 8)
         hand(c, cx - 35, hip_y + 5, skin, dark, 4)
     else:
-        limb(c, [(cx - 16, shoulder_y + 5), (cx - 22, hip_y - 5),
-                 (cx - 20, hip_y + 12)], robe_d, dark, 8)
-        hand(c, cx - 20, hip_y + 12, skin, dark, 4)
+        limb(c, [(cx - 16, shoulder_y + 5), (cx - 22 + swing, hip_y - 5),
+                 (cx - 20 + swing, hip_y + 12)], robe_d, dark, 8)
+        hand(c, cx - 20 + swing, hip_y + 12, skin, dark, 4)
 
     if pose.get('kick'):
-        limb(c, [(cx - 8, hem_y - 13), (cx - 10, hem_y + 3)], robe_d, dark, 8)
-        limb(c, [(cx + 8, hip_y + 4), (cx + 31, hip_y + 14),
-                 (cx + 46, hip_y + 17)], robe, dark, 10)
-        c.ellipse((cx + 42, hip_y + 12, cx + 54, hip_y + 22), C('#211713'), dark, 0.8)
+        draw_kick_legs(c, cfg, cx, hip_y, foot_y)
     else:
-        limb(c, [(cx - 10, hem_y - 13), (cx - 12, hem_y + 2)], robe_d, dark, 8)
-        limb(c, [(cx + 9, hem_y - 13), (cx + 12, hem_y + 2)], robe_d, dark, 8)
+        draw_legs(c, cfg, cx, hip_y, foot_y, pose)
 
     # Robe torso and skirt with layered cloth shading.
     torso = [(cx - 19, shoulder_y), (cx + 17, shoulder_y - 2),
@@ -483,9 +527,9 @@ def render_character(cfg, pose_name, poses):
         hand_pos = (cx + 39, shoulder_y + 17)
         wand_end = (cx + 54, shoulder_y + 17)
     else:
-        elbow = (cx + 23, shoulder_y + 17)
-        hand_pos = (cx + 25, hip_y + 3)
-        wand_end = (cx + 29, hem_y - 8)
+        elbow = (cx + 23 - swing, shoulder_y + 17)
+        hand_pos = (cx + 25 - swing, hip_y + 3)
+        wand_end = (cx + 29 - swing, hem_y - 8)
     limb(c, [(cx + 14, shoulder_y + 4), elbow, hand_pos], robe, dark, 10)
     cuff_x, cuff_y = hand_pos
     c.line([(cuff_x - 5, cuff_y - 4), (cuff_x - 5, cuff_y + 4)], trim, 2)
@@ -493,10 +537,8 @@ def render_character(cfg, pose_name, poses):
     draw_wand(c, cuff_x + 2, cuff_y, wand_end[0], wand_end[1], cfg)
 
     if pose.get('kick'):
-        # The raised shoe is already drawn; add a small sole highlight.
-        c.line([(cx + 44, hip_y + 20), (cx + 52, hip_y + 20)], C('#4a3528'), 0.8)
-    else:
-        draw_shoes(c, cfg, cx, hem_y, pose)
+        # The raised boot is already drawn; add a small sole highlight.
+        c.line([(cx + 44, hip_y + 22), (cx + 54, hip_y + 22)], C('#4a3528'), 0.8)
     return c.finish((SPRITE_W, SPRITE_H))
 
 

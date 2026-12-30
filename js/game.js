@@ -352,6 +352,9 @@
           knockback: p.spell.type === 'super' ? 4.5 : 3.2,
           hitstun: p.spell.type === 'super' ? 26 : 18,
         });
+        if (window.Effects && Effects.spawnSpellImpact) {
+          Effects.spawnSpellImpact(target.x, target.getCenterY(), p.spell);
+        }
         Effects.removeProjectile(p);
       }
     }
@@ -381,6 +384,9 @@
       knockback: 4.2,
       hitstun: 22,
     });
+    if (window.Effects && Effects.spawnSpellImpact) {
+      Effects.spawnSpellImpact(defender.x, defender.getCenterY(), spell);
+    }
     return true;
   };
 

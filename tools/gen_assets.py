@@ -103,8 +103,8 @@ for ch in CHARACTERS:
     if ch["id"] == "mcgonagall":
         ch["title"] = "ГЛАВА ГРИФФОРА"
 
-FRAMES = ["idle_a", "idle_b", "walk_a", "walk_b", "punch", "kick", "cast",
-          "hit", "block", "down", "win", "special"]
+FRAMES = ["idle_a", "idle_b", "walk_a", "walk_b", "walk_c", "walk_d", "jump",
+          "punch", "kick", "cast", "hit", "block", "down", "win", "special"]
 
 
 # -----------------------------------------------------------------------------
@@ -566,8 +566,11 @@ def draw_lying(d, p, cfg):
 POSES = {
     "idle_a":  dict(bob=0, arm="down", wand="down", hx=28, hy=12, lean=0, skirt=50, arm_b="down"),
     "idle_b":  dict(bob=1, arm="down", wand="down", hx=28, hy=13, lean=0, skirt=50, arm_b="down"),
-    "walk_a":  dict(bob=0, arm="down", wand="down", hx=29, hy=12, lean=1, skirt=50, arm_b="down"),
-    "walk_b":  dict(bob=1, arm="down", wand="down", hx=27, hy=13, lean=-1, skirt=50, arm_b="down", shoe_up=True),
+    "walk_a":  dict(bob=0, arm="down", wand="down", hx=29, hy=12, lean=1, skirt=50, arm_b="down", step=1),
+    "walk_b":  dict(bob=1, arm="down", wand="down", hx=27, hy=13, lean=-1, skirt=50, arm_b="down", shoe_up=True, step=0),
+    "walk_c":  dict(bob=0, arm="down", wand="down", hx=27, hy=12, lean=-1, skirt=50, arm_b="down", step=-1),
+    "walk_d":  dict(bob=1, arm="down", wand="down", hx=29, hy=13, lean=1, skirt=50, arm_b="down", step=0),
+    "jump":    dict(bob=2, arm="down", wand="down", hx=28, hy=10, lean=0, skirt=50, arm_b="down", jump=True),
     "punch":   dict(bob=1, arm="fwd", wand="fwd", hx=29, hy=13, lean=2, skirt=50, arm_b="down"),
     "kick":    dict(bob=1, arm="back", wand="down", hx=26, hy=13, lean=-2, skirt=44, arm_b="back", kick=True),
     "cast":    dict(bob=0, arm="fwd_up", wand="diag", hx=29, hy=12, lean=1, skirt=50, arm_b="down"),

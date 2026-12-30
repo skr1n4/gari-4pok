@@ -39,6 +39,7 @@
     this.hitstun = 0;
     this.blocking = false;
     this.shieldTimer = 0;
+    this.shieldColor = '#70e0c0';
     this.freezeTimer = 0;
     this.flash = 0;
     this.deniedTimer = 0;
@@ -94,11 +95,14 @@
       this.vx = this.facing * spell.speed;
       this.spellFired = true;
       if (window.Effects) {
-        Effects.spawnCast(this.x + this.facing * 35, this.getWandY(), spell.color, this.facing);
+        Effects.spawnCast(this.x + this.facing * 35, this.getWandY(), spell.color, this.facing, spell);
       }
       if (window.Sound) Sound.sfx('cast');
     } else {
       this.state = 'cast';
+      if (window.Effects) {
+        Effects.spawnCast(this.x + this.facing * 35, this.getWandY(), spell.color, this.facing, spell);
+      }
       if (window.Sound) Sound.sfx(spell.type === 'super' ? 'super' : 'cast');
       if (spell.type === 'super' && window.Effects) {
         Effects.screenFlash(spell.color, 0.28);
@@ -112,7 +116,8 @@
     this.spellFired = true;
     if (this.spell.type === 'shield') {
       this.shieldTimer = 75;
-      if (window.Effects) Effects.spawnShield(this.x, FLOOR_Y - this.y - 78, this.spell.color);
+      this.shieldColor = this.spell.color;
+      if (window.Effects) Effects.spawnShield(this.x, FLOOR_Y - this.y - 78, this.spell.color, this.spell, this);
       if (window.Sound) Sound.sfx('shield');
     } else if (window.Effects) {
       Effects.addProjectile(this, this.spell);
@@ -216,6 +221,7 @@
 
     if (this.state === 'dash') {
       this.stateTimer++;
+      if (window.Effects && this.stateTimer % 3 === 0) Effects.spawnDashTrail(this, this.spell);
       if (!this.attackHit && this.stateTimer >= 3 && this.stateTimer <= 17) {
         if (game.checkDashHit(this, opp, this.spell)) this.attackHit = true;
       }
@@ -319,8 +325,11 @@
     if (this.state === 'dash') return 'special';
     if (this.state === 'cast') return this.spell && this.spell.type === 'super' ? 'special' : 'cast';
     if (this.blocking || this.shieldTimer > 0) return 'block';
-    if (this.y > 0) return 'walk_a';
-    if (this.state === 'walk') return this.walkTimer % 12 < 6 ? 'walk_a' : 'walk_b';
+    if (this.y > 0) return 'jump';
+    if (this.state === 'walk') {
+      var walkFrame = Math.floor((this.walkTimer % 24) / 6);
+      return ['walk_a', 'walk_b', 'walk_c', 'walk_d'][walkFrame];
+    }
     return this.idleTimer % 36 < 18 ? 'idle_a' : 'idle_b';
   };
 
@@ -352,7 +361,9 @@
     Assets.drawFrame(ctx, this.row, this.getFrame(), this.x - FRAME_W / 2,
       floor - FRAME_H, this.facing < 0);
 
-    if (this.shieldTimer > 0) {
+    if (this.shieldTimer > 0 && window.Effects && Effects.drawShield) {
+      Effects.drawShield(ctx, this);
+    } else if (this.shieldTimer > 0) {
       ctx.save();
       ctx.globalAlpha = 0.45 + Math.sin(this.stateTimer * 0.3) * 0.12;
       ctx.fillStyle = '#70e0c0';
