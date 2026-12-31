@@ -1,0 +1,90 @@
+{
+ "frames": [
+  "idle_a",
+  "idle_b",
+  "crouch_a",
+  "crouch_b",
+  "walk_a",
+  "walk_b",
+  "walk_c",
+  "walk_d",
+  "jump",
+  "roll_a",
+  "roll_b",
+  "roll_c",
+  "roll_d",
+  "airRoll_a",
+  "airRoll_b",
+  "airRoll_c",
+  "airRoll_d",
+  "punch",
+  "kick",
+  "cast",
+  "hit",
+  "block",
+  "down",
+  "win",
+  "special"
+ ],
+ "frame_w": 256,
+ "frame_h": 320,
+ "portrait_size": 156,
+ "chars": [
+  {
+   "id": "harry",
+   "name": "ГАРРИ ПОТТЕР",
+   "title": "МАЛЬЧИК, КОТОРЫЙ ВЫЖИЛ",
+   "row": 0,
+   "portrait": 0
+  },
+  {
+   "id": "hermione",
+   "name": "ГЕРМИОНА ГРЕЙНДЖЕР",
+   "title": "САМАЯ УМНАЯ ВЕДЬМА",
+   "row": 1,
+   "portrait": 1
+  },
+  {
+   "id": "ron",
+   "name": "РОН УИЗЛИ",
+   "title": "ВЕРНЫЙ ДРУГ",
+   "row": 2,
+   "portrait": 2
+  },
+  {
+   "id": "draco",
+   "name": "ДРАКО МАЛФОЙ",
+   "title": "НАСЛЕДНИК СЛИЗЕРИНА",
+   "row": 3,
+   "portrait": 3
+  },
+  {
+   "id": "dumbledore",
+   "name": "АЛЬБУС ДАМБЛДОР",
+   "title": "ДИРЕКТОР ХОГВАРТСА",
+   "row": 4,
+   "portrait": 4
+  },
+  {
+   "id": "snape",
+   "name": "СЕВЕРУС СНЕЙП",
+   "title": "МАСТЕР ЗЕЛИЙ",
+   "row": 5,
+   "portrait": 5
+  },
+  {
+   "id": "mcgonagall",
+   "name": "МИНЕРВА МАКГОНАГГАЛ",
+   "title": "ГЛАВА ГРИФФОРА",
+   "row": 6,
+   "portrait": 6
+  },
+  {
+   "id": "voldemort",
+   "name": "ВОЛДЕМОРТ",
+   "title": "ТОЙ, КОГО НЕЛЬЗЯ НАЗЫВАТЬ",
+   "row": 7,
+   "portrait": 7
+  }
+ ]
+}
